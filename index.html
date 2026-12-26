@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home - LectureMate</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-logo">LectureMate</div>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="about.html">About</a></li>
+            <li><a href="summarized_files.html">Summarized Files</a></li>
+            <li><a href="#">Contact</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1>Audio/Video Lecture Summarizer</h1>
+        
+        <div class="youtube-container">
+            <h3>Paste YouTube URL (Shorts/Video)</h3>
+            <input type="text" id="youtube-url" placeholder="e.g., https://youtube.com/shorts/..." style="width: 100%; padding: 10px; margin-bottom: 10px;">
+            <button class="summarize-btn" onclick="transcribeYoutube()">Transcribe & Summarize URL</button>
+        </div>
+        
+        <div class="text-center" style="margin: 20px 0;">
+            <p>or</p>
+        </div>
+        
+        <div class="upload-container">
+            <h3>Upload Audio / video File</h3>
+            <input type="file" id="upload-file" accept="audio/*,video/*">
+        </div>
+
+        <div class="text-center">
+            <p>or</p>
+        </div>
+
+        <div class="recording-container">
+            <button id="start-btn" class="record-btn" onclick="startRecording()">
+                <span class="icon">🎤</span> Start Recording
+            </button>
+            <button id="stop-btn" class="record-btn" onclick="stopRecording()">
+                <span class="icon">⏹️</span> Stop Recording
+            </button>
+        </div>
+        <p id="recording-status" style="display:none;">Recording...</p>
+
+        <audio id="audio-player" controls style="display:none;" controlsList=""></audio>
+        
+        <button id="play-btn" style="display:none;" onclick="playAudio()">Play Recorded Audio</button>
+        <button id="remove-btn" style="display:none;" onclick="removeAudio()">Remove Recorded Audio</button>
+       
+
+        <button class="summarize-btn" id="summarize-btn" onclick="generateSummary()">Summarize Upload/Recording</button>
+
+        <div class="summary-container">
+            <h2>Summary</h2>
+            <p id="summary">Summary will be displayed here.</p>
+            
+            <button id="notes-btn" class="summarize-btn" style="display:none;" onclick="generateDetailedNotes()">Generate Detailed Notes</button>
+            
+            <button id="quiz-btn" class="summarize-btn" style="display:none;" onclick="generateQuiz()">Generate Quiz</button>
+            
+        </div>
+        
+        <div id="detailed-notes-output" class="notes-output" style="display:none; margin-top: 20px; padding: 15px; border: 1px solid #ccc; background-color: #f9f9f9;">
+        </div>
+        
+        <button class="save-btn" id="save-btn" onclick="showSummaryForm()" style="display:none;">Save Notes</button>
+
+        <div id="summary-form-modal" class="modal-overlay">
+            <div id="summary-form" class="summary-form"> <h2>Document Details</h2>
+                <label for="doc-name">Document Name:</label>
+                <input type="text" id="doc-name" required>
+            
+                <label for="doc-subject">Subject:</label>
+                <input type="text" id="doc-subject" required>
+            
+                <label for="doc-date">Date:</label>
+                <input type="date" id="doc-date" required>
+            
+                <button onclick="submitSummary()">Save Notes</button> 
+                <button onclick="cancelSummaryForm()">Cancel</button>
+            </div>
+        </div>     
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script> 
+    
+    <script src="test.js"></script>
+</body>
+</html>

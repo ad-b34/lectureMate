@@ -1,0 +1,12 @@
+﻿__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+.env
+instance/
+audio_sample/
+video_sample/
+summaries/*.json
+summaries/*.mp3
+summaries/*.m4a
+summaries/*.wav

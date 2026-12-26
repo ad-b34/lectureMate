@@ -1,0 +1,17 @@
+Title: Process Models
+Subject: Software Engg.
+Date: 2024-11-23
+
+Summary:
+1. Lecture Difficulty: 6/10 (Moderate level of technical and theoretical knowledge required, but concepts are well-defined and accessible to an average undergraduate student)
+
+2. Brief: The lecture discusses the definition, importance, and categorization of software process models.
+
+3. Key points:
+- A software process model identifies a set of activities for software development projects.
+- A well-managed process produces high-quality products on time and within budget.
+- Software process models can be categorized into two types:
+  - Prescriptive process models: define how to perform activities in a software project.
+  - Specialized process models: apply to specific types of software projects.
+
+4. Further Reading: Not mentioned in the given text.

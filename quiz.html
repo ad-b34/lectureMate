@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generated Quiz - LectureMate</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        /* General container for quiz elements */
+        .container {
+            /* Ensures all content inside the main container aligns left */
+            text-align: left;
+        }
+        
+        /* Basic styling improvements for the quiz */
+        .question-block {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #ffffff;
+            /* Explicitly ensuring question block content is left-aligned */
+            text-align: left; 
+        }
+        .question-text {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+            /* Ensure the question text itself is left-aligned */
+            text-align: left;
+        }
+        .option-label {
+            display: block;
+            margin: 5px 0;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            /* Options should naturally left-align if the parent block is left-aligned */
+        }
+        .option-label:hover {
+            background-color: #f0f0f0;
+        }
+        
+        /* Styles for results: HIGHLIGHTING CORRECT ANSWERS */
+        .correct-answer {
+            background-color: #d4edda !important; /* Green */
+            color: #155724 !important;
+            border: 2px solid #c3e6cb !important;
+        }
+        .incorrect-answer {
+            background-color: #f8d7da !important; /* Red */
+            color: #721c24 !important;
+            border: 2px solid #f5c6cb !important;
+        }
+        
+        #results-container {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            background-color: #e9ecef;
+            border: 2px solid #007bff;
+            display: none; /* Hidden until submission */
+            text-align: left; /* Ensure results text is also left-aligned */
+        }
+        .submit-btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1.1em;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        .submit-btn:hover {
+            background-color: #0056b3;
+        }
+
+        /* NEW FLEX CONTAINER STYLE */
+        #quiz-actions {
+            display: flex;
+            gap: 20px; /* Space between buttons */
+            margin-top: 20px;
+            align-items: center; /* Vertically align items */
+        }
+
+        /* Ensure the go back button uses the same styling for visual consistency */
+        #quiz-actions .summarize-btn {
+            margin: 0; /* Remove default margin */
+            align-self: flex-end; /* Align to the bottom if button heights differ */
+        }
+        /* Make the Submit button the primary item for styling */
+        #submit-quiz-btn {
+            margin-top: 0; /* Override default margin-top */
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-logo">LectureMate</div>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="about.html">About</a></li>
+            <li><a href="summarized_files.html">Summarized Files</a></li>
+            <li><a href="#">Contact</a></li>
+        </ul>
+    </nav>
+    <div class="container">
+        <h1>Lecture Quiz</h1>
+        <p id="quiz-status">Loading quiz...</p>
+        
+        <form id="quiz-form" style="display:none;"></form>
+        
+        <div id="quiz-actions">
+            <button id="submit-quiz-btn" class="submit-btn" style="display:none;" onclick="submitQuiz()">Submit Answers</button>
+            <a href="index.html" class="summarize-btn" style="display: inline-block;">Go Back to Summarizer</a>
+        </div>
+        <div id="results-container">
+            <h2>Quiz Results</h2>
+            <p id="score-display"></p>
+            <p>Review your answers below:</p>
+            <button id="retake-quiz-btn" class="submit-btn" onclick="resetQuiz()">Retake Quiz</button>
+        </div>
+    </div>
+
+   <script>
+        let quizData = [];
+        const quizForm = document.getElementById('quiz-form');
+        const quizStatus = document.getElementById('quiz-status');
+        const submitButton = document.getElementById('submit-quiz-btn');
+        const resultsContainer = document.getElementById('results-container');
+        const scoreDisplay = document.getElementById('score-display');
+
+        document.addEventListener('DOMContentLoaded', loadQuiz);
+
+        function loadQuiz() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const filename = urlParams.get('filename');
+
+            if (!filename) {
+                quizStatus.textContent = "Error: No file identifier provided in the URL.";
+                return;
+            }
+
+            // Fetch the JSON file content from the server
+            fetch(`http://127.0.0.1:5000/summary/${filename}`)
+                .then(response => {
+                    if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+                    return response.json();
+                })
+                .then(data => {
+                    const quizRaw = data.quiz_content;
+
+                    if (!quizRaw || quizRaw === "Quiz pending.") {
+                        quizStatus.textContent = "Error: Quiz content is not available. Please generate it first.";
+                        return;
+                    }
+
+                    try {
+                        let parsedData;
+                        
+                        // Handle if backend saved it as a stringified JSON string OR a raw object
+                        if (typeof quizRaw === 'string') {
+                            parsedData = JSON.parse(quizRaw);
+                        } else {
+                            parsedData = quizRaw;
+                        }
+
+                        // Robustly find the array (handles [], {"quiz": []}, or {"questions": []})
+                        let questionsArray = [];
+                        if (Array.isArray(parsedData)) {
+                            questionsArray = parsedData;
+                        } else if (parsedData.quiz && Array.isArray(parsedData.quiz)) {
+                            questionsArray = parsedData.quiz;
+                        } else if (parsedData.questions && Array.isArray(parsedData.questions)) {
+                            questionsArray = parsedData.questions;
+                        } else {
+                            throw new Error("Could not find quiz array in data.");
+                        }
+
+                        quizData = questionsArray;
+
+                        if (quizData.length === 0) {
+                            quizStatus.textContent = "Error: Quiz data is empty.";
+                            return;
+                        }
+
+                        quizStatus.textContent = `Quiz loaded! (${quizData.length} questions)`;
+                        renderQuiz(quizData);
+                        quizForm.style.display = 'block';
+                        submitButton.style.display = 'inline-block'; // Show the button so the user can click it
+                        document.getElementById('quiz-actions').style.display = 'flex';
+
+                    } catch (e) {
+                        quizStatus.textContent = "Error: Invalid quiz structure received.";
+                        console.error('Parsing Error:', e);
+                    }
+                })
+                .catch(error => {
+                    quizStatus.textContent = `Failed to load quiz: ${error.message}`;
+                });
+        }
+
+        function renderQuiz(questions) {
+            quizForm.innerHTML = ''; 
+            questions.forEach((q, qIndex) => {
+                const block = document.createElement('div');
+                block.className = 'question-block';
+                block.id = `q-${qIndex}`;
+
+                const questionText = document.createElement('p');
+                questionText.className = 'question-text';
+                questionText.textContent = `${qIndex + 1}. ${q.question}`;
+                block.appendChild(questionText);
+
+                const letters = ['A', 'B', 'C', 'D'];
+                q.options.forEach((option, oIndex) => {
+                    const label = document.createElement('label');
+                    label.className = 'option-label';
+                    
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = `question-${qIndex}`;
+                    radio.value = oIndex;
+                    radio.id = `q${qIndex}-o${oIndex}`;
+                    
+                    label.appendChild(radio);
+                    label.appendChild(document.createTextNode(` ${letters[oIndex]}. ${option}`));
+                    block.appendChild(label);
+                });
+
+                quizForm.appendChild(block);
+            });
+        }
+
+        function submitQuiz() {
+            let score = 0;
+            
+            // Check if at least one question was answered (Optional validation)
+            const totalQuestions = quizData.length;
+            
+            quizData.forEach((q, qIndex) => {
+                const block = document.getElementById(`q-${qIndex}`);
+                const selectedRadio = document.querySelector(`input[name="question-${qIndex}"]:checked`);
+                const correctIdx = parseInt(q.correct_index);
+
+                // 1. Disable all inputs so they can't change answers after seeing results
+                block.querySelectorAll('input').forEach(i => i.disabled = true);
+
+                // 2. Highlight answers
+                block.querySelectorAll('.option-label').forEach((label, oIndex) => {
+                    // Always highlight the correct answer in green
+                    if (oIndex === correctIdx) {
+                        label.classList.add('correct-answer');
+                    }
+                    
+                    // If the user picked this option...
+                    if (selectedRadio && parseInt(selectedRadio.value) === oIndex) {
+                        // ...and it was wrong, highlight it in red
+                        if (oIndex !== correctIdx) {
+                            label.classList.add('incorrect-answer');
+                        } else {
+                            // ...and it was right, increment score
+                            score++;
+                        }
+                    }
+                });
+            });
+
+            // 3. Display Results
+            const finalPercentage = ((score / totalQuestions) * 100).toFixed(0);
+            scoreDisplay.innerHTML = `You scored <b>${score}</b> out of ${totalQuestions} (${finalPercentage}%)`;
+            
+            // 4. Update UI Visibility
+            resultsContainer.style.display = 'block';
+            submitButton.style.display = 'none'; // Hide submit after use
+            
+            // 5. Scroll down to show the result box
+            resultsContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function resetQuiz() {
+            resultsContainer.style.display = 'none';
+            submitButton.style.display = 'block';
+            quizForm.reset();
+            document.querySelectorAll('.option-label').forEach(l => l.classList.remove('correct-answer', 'incorrect-answer'));
+            document.querySelectorAll('input').forEach(i => i.disabled = false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
